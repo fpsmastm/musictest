@@ -1,0 +1,219 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+
+  #launch-area {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 3rem 1rem; gap: 1rem;
+  }
+  #launch-btn {
+    background: #1DB954; color: #fff; border: none; border-radius: 24px;
+    padding: 14px 36px; font-size: 16px; font-weight: 500; cursor: pointer;
+    transition: transform 0.1s, background 0.15s;
+  }
+  #launch-btn:hover { background: #1ed760; transform: scale(1.03); }
+  #launch-note { font-size: 13px; color: var(--color-text-secondary); }
+
+  /* PIP WINDOW */
+  #pip {
+    display: none;
+    position: fixed; bottom: 24px; right: 24px;
+    width: 340px;
+    background: #121212;
+    border-radius: 16px;
+    border: 1px solid rgba(255,255,255,0.1);
+    box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+    color: #fff;
+    z-index: 9999;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    user-select: none;
+  }
+  #pip.open { display: block; }
+
+  /* DRAG HANDLE */
+  #pip-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px 6px;
+    background: #1a1a1a;
+    cursor: grab;
+  }
+  #pip-header:active { cursor: grabbing; }
+  .pip-logo { font-size: 12px; font-weight: 500; color: #1DB954; letter-spacing: 0.5px; }
+  .pip-close {
+    background: none; border: none; color: rgba(255,255,255,0.5);
+    font-size: 16px; cursor: pointer; padding: 2px 4px; border-radius: 4px;
+  }
+  .pip-close:hover { color: #fff; background: rgba(255,255,255,0.1); }
+
+  /* TABS */
+  #pip-tabs {
+    display: flex; border-bottom: 1px solid rgba(255,255,255,0.08);
+    background: #1a1a1a;
+  }
+  .pip-tab {
+    flex: 1; padding: 7px 0; font-size: 11px; font-weight: 500;
+    text-align: center; cursor: pointer; color: rgba(255,255,255,0.45);
+    border-bottom: 2px solid transparent; transition: all 0.15s;
+    letter-spacing: 0.3px;
+  }
+  .pip-tab.active { color: #1DB954; border-bottom-color: #1DB954; }
+
+  /* PANELS */
+  .pip-panel { display: none; }
+  .pip-panel.active { display: block; }
+
+  /* NOW PLAYING */
+  #np-art {
+    width: 100%; height: 180px; object-fit: cover;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 72px; background: #282828;
+  }
+  #np-art.emoji-art { font-size: 80px; display: flex; align-items: center; justify-content: center; height: 180px; }
+
+  #np-info { padding: 12px 14px 0; display: flex; align-items: center; justify-content: space-between; }
+  #np-title { font-size: 15px; font-weight: 500; }
+  #np-artist { font-size: 12px; color: rgba(255,255,255,0.6); margin-top: 2px; }
+  #np-like-btn {
+    background: none; border: none; font-size: 20px; cursor: pointer;
+    transition: transform 0.15s;
+  }
+  #np-like-btn:hover { transform: scale(1.2); }
+
+  /* PROGRESS */
+  #np-progress { padding: 10px 14px 0; }
+  #progress-bar-wrap {
+    width: 100%; height: 4px; background: rgba(255,255,255,0.15);
+    border-radius: 2px; cursor: pointer; position: relative;
+  }
+  #progress-fill {
+    height: 100%; background: #1DB954; border-radius: 2px;
+    transition: width 0.5s linear; width: 0%;
+  }
+  #progress-times { display: flex; justify-content: space-between; margin-top: 4px; font-size: 10px; color: rgba(255,255,255,0.4); }
+
+  /* CONTROLS */
+  #np-controls {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px 14px;
+  }
+  .ctrl-btn {
+    background: none; border: none; color: rgba(255,255,255,0.7);
+    font-size: 18px; cursor: pointer; padding: 4px; border-radius: 50%;
+    transition: color 0.15s, transform 0.1s;
+  }
+  .ctrl-btn:hover { color: #fff; transform: scale(1.1); }
+  .ctrl-btn.active { color: #1DB954; }
+  #play-btn {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: #fff; border: none; font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: transform 0.1s, background 0.15s;
+  }
+  #play-btn:hover { background: #e0e0e0; transform: scale(1.06); }
+
+  /* VOLUME */
+  #np-volume { display: flex; align-items: center; gap: 6px; padding: 0 14px 12px; }
+  .vol-icon { font-size: 14px; color: rgba(255,255,255,0.5); }
+  #vol-slider {
+    -webkit-appearance: none; appearance: none;
+    flex: 1; height: 4px; border-radius: 2px;
+    background: rgba(255,255,255,0.2); cursor: pointer; outline: none;
+  }
+  #vol-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 12px; height: 12px;
+    border-radius: 50%; background: #fff; cursor: pointer;
+  }
+
+  /* LYRICS */
+  #lyrics-panel { padding: 12px 14px; max-height: 320px; overflow-y: auto; }
+  #lyrics-panel::-webkit-scrollbar { width: 4px; }
+  #lyrics-panel::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 2px; }
+  .lyric-line {
+    font-size: 15px; line-height: 1.9; color: rgba(255,255,255,0.35);
+    cursor: pointer; transition: color 0.3s, font-size 0.3s;
+    padding: 2px 0;
+  }
+  .lyric-line.active { color: #fff; font-size: 17px; font-weight: 500; }
+  .lyric-line.past { color: rgba(255,255,255,0.55); }
+  #lyrics-no-song { color: rgba(255,255,255,0.4); font-size: 13px; text-align: center; padding: 2rem 0; }
+
+  /* SEARCH */
+  #search-panel { padding: 12px 14px; }
+  #search-input {
+    width: 100%; padding: 9px 12px; border-radius: 20px;
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15);
+    color: #fff; font-size: 13px; outline: none;
+    transition: border-color 0.2s;
+  }
+  #search-input::placeholder { color: rgba(255,255,255,0.35); }
+  #search-input:focus { border-color: #1DB954; }
+  #search-results { margin-top: 10px; max-height: 240px; overflow-y: auto; }
+  #search-results::-webkit-scrollbar { width: 4px; }
+  #search-results::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 2px; }
+  .search-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 6px; border-radius: 8px; cursor: pointer;
+    transition: background 0.15s;
+  }
+  .search-item:hover { background: rgba(255,255,255,0.1); }
+  .search-art { width: 36px; height: 36px; border-radius: 6px; background: #333; font-size: 22px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .search-meta { flex: 1; min-width: 0; }
+  .search-title { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .search-sub { font-size: 11px; color: rgba(255,255,255,0.5); margin-top: 1px; }
+  .search-like { background: none; border: none; font-size: 16px; cursor: pointer; }
+
+  /* LIBRARY */
+  #library-panel { padding: 12px 14px; max-height: 320px; overflow-y: auto; }
+  #library-panel::-webkit-scrollbar { width: 4px; }
+  #library-panel::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 2px; }
+  .lib-section-title { font-size: 11px; font-weight: 500; color: rgba(255,255,255,0.4); letter-spacing: 0.5px; margin: 8px 0 6px; text-transform: uppercase; }
+  .lib-item {
+    display: flex; align-items: center; gap: 10px; padding: 7px 6px;
+    border-radius: 8px; cursor: pointer; transition: background 0.15s;
+  }
+  .lib-item:hover { background: rgba(255,255,255,0.08); }
+  .lib-art { width: 34px; height: 34px; border-radius: 6px; background: #333; font-size: 20px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .lib-meta { flex: 1; min-width: 0; }
+  .lib-title { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lib-sub { font-size: 11px; color: rgba(255,255,255,0.45); margin-top: 1px; }
+  .lib-remove { background: none; border: none; color: rgba(255,255,255,0.3); font-size: 14px; cursor: pointer; }
+  .lib-remove:hover { color: #e55; }
+  #no-liked { color: rgba(255,255,255,0.4); font-size: 13px; text-align: center; padding: 2rem 0; }
+
+  /* PLAYLIST create */
+  #playlist-create { margin-top: 10px; }
+  #new-pl-input {
+    width: 100%; padding: 8px 12px; border-radius: 20px;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
+    color: #fff; font-size: 12px; outline: none;
+  }
+  #new-pl-input::placeholder { color: rgba(255,255,255,0.3); }
+  #create-pl-btn {
+    margin-top: 6px; width: 100%; padding: 8px; border-radius: 20px;
+    background: #1DB954; border: none; color: #fff; font-size: 12px;
+    font-weight: 500; cursor: pointer;
+  }
+  #create-pl-btn:hover { background: #1ed760; }
+  .playlist-section { margin-top: 12px; }
+  .playlist-entry { display: flex; align-items: center; justify-content: space-between; padding: 6px 6px; border-radius: 8px; cursor: pointer; transition: background 0.15s; }
+  .playlist-entry:hover { background: rgba(255,255,255,0.08); }
+  .pl-name { font-size: 13px; }
+  .pl-count { font-size: 11px; color: rgba(255,255,255,0.4); }
+  .pl-add-btn { background: none; border: 1px solid rgba(255,255,255,0.2); color: rgba(255,255,255,0.7); font-size: 11px; border-radius: 10px; padding: 2px 8px; cursor: pointer; }
+  .pl-add-btn:hover { border-color: #1DB954; color: #1DB954; }
+</style>
+
+<!-- LAUNCH AREA -->
+<div id="launch-area">
+  <div style="font-size:15px;font-weight:500;color:var(--color-text-primary)">Mini Music Player</div>
+  <button id="launch-btn">Open Player</button>
+  <span id="launch-note">Opens a floating PIP window in the corner</span>
+</div>
+
+<!-- PIP WINDOW -->
+<div id="pip">
+  <div id="pip-header">
+    <span class="pip-logo">MINIPLAY</span>
+    <button class="pip-close" id="pip-close-btn">✕
